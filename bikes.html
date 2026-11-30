@@ -36,18 +36,18 @@
     <!-- 整體統計：每一格都可以點，會跳到下面的明細 -->
     <section class="card">
       <h2>車輛總覽</h2>
-      <div class="stats stats-4">
+      <div class="stats stats-4 overview-stats">
         <div class="stat clickable" onclick="goBikes()">
           <div class="num" id="sBikes">-</div><div class="label">車輛總數 ›</div>
-        </div>
-        <div class="stat clickable" onclick="goOrders('all')">
-          <div class="num" id="sRecords">-</div><div class="label">工單總數 ›</div>
         </div>
         <div class="stat clickable" onclick="goOrders('month')">
           <div class="num" id="sMonth">-</div><div class="label">本月工單 ›</div>
         </div>
         <div class="stat clickable" onclick="goRevenue()">
           <div class="num" id="sIncome">-</div><div class="label">本月營收 ›</div>
+        </div>
+        <div class="stat clickable" onclick="goOrders('all')">
+          <div class="num" id="sRecords">-</div><div class="label">工單總數 ›</div>
         </div>
       </div>
     </section>
@@ -68,7 +68,7 @@
     <section class="card" id="bikeSection">
       <h2>全部車輛</h2>
       <div class="toolbar">
-        <input id="filter" placeholder="搜尋車牌、車型、車主、電話" oninput="render()">
+        <input id="filter" placeholder="搜尋車牌、車型、車主、電話" oninput="showN = PAGE; render()">
         <select id="sort" onchange="render()">
           <option value="last">最近來店</option>
           <option value="plate">車牌</option>
@@ -77,6 +77,8 @@
         </select>
         <button class="btn-small" onclick="exportExcel()">匯出 Excel</button>
       </div>
+      <!-- 依車牌開頭分類：點一下只看那一類，整頁不會被幾千台車塞滿 -->
+      <div class="letter-bar" id="letterBar"></div>
       <p class="info" id="countText"></p>
       <ul class="list" id="bikeList"></ul>
     </section>
@@ -201,6 +203,7 @@
 
       document.getElementById("revMonth").value = thisMonth();
       showStats();
+      renderLetterBar();
       render();
       renderRevenue();
       renderOrders();
@@ -282,23 +285,66 @@
     }
 
     // ===== 全部車輛 =====
+    const RECENT_N = 30;      // 「最近來店」先列幾台
+    const PAGE = 100;         // 選了開頭或全部時，一次先列幾台，按「再顯示」再多列
+    let showN = PAGE;
+    let letter = "recent";    // 目前選的開頭："recent"、"all"、"0"～"9"、"A"～"Z"
+
+    // 車牌開頭的按鈕：0～9、A～Z，只列出有車的，旁邊小字是台數
+    function renderLetterBar() {
+      const counts = {};
+      bikes.forEach(b => {
+        const c = (b.plate || "").charAt(0).toUpperCase();
+        if (/[0-9A-Z]/.test(c)) counts[c] = (counts[c] || 0) + 1;
+      });
+      const bar = document.getElementById("letterBar");
+      bar.innerHTML = "";
+      const add = (key, text, n) => {
+        const btn = el("button", key === letter ? "active" : "", text);
+        if (n !== undefined) btn.appendChild(el("small", "", n));
+        btn.onclick = () => {
+          letter = key;
+          showN = PAGE;
+          document.getElementById("filter").value = "";
+          renderLetterBar();
+          render();
+        };
+        bar.appendChild(btn);
+      };
+      add("recent", "最近來店");
+      Object.keys(counts).sort((a, b) => {
+        const da = /\d/.test(a), dbb = /\d/.test(b);
+        return da === dbb ? a.localeCompare(b) : (da ? -1 : 1); // 數字在前、英文在後
+      }).forEach(c => add(c, c, counts[c]));
+      add("all", "全部", bikes.length);
+    }
+
     function render() {
       const keyword = document.getElementById("filter").value.trim().toUpperCase();
       const sort = document.getElementById("sort").value;
       const plateKey = keyword.replace(/[^A-Z0-9]/g, ""); // 車牌不管有沒有打 - 都找得到
 
+      // 有打字就搜全部的車；沒打字就看上面選的開頭
       let list = bikes.filter(b =>
         !keyword ||
         [b.model, b.owner, b.phone].join(" ").toUpperCase().includes(keyword) ||
         (plateKey && b.plate.includes(plateKey))
       );
+      if (!keyword && letter !== "recent" && letter !== "all") {
+        list = list.filter(b => (b.plate || "").charAt(0).toUpperCase() === letter);
+      }
 
-      if (sort === "last") list.sort((a, b) => b.last.localeCompare(a.last));
+      if (sort === "last" || (!keyword && letter === "recent")) list.sort((a, b) => b.last.localeCompare(a.last));
       if (sort === "plate") list.sort((a, b) => a.plate.localeCompare(b.plate));
       if (sort === "count") list.sort((a, b) => b.count - a.count);
       if (sort === "km") list.sort((a, b) => (b.mileage || 0) - (a.mileage || 0));
 
-      document.getElementById("countText").textContent = `共 ${list.length} 台`;
+      const total = list.length;
+      const limit = !keyword && letter === "recent" ? RECENT_N : showN;
+      const scope = keyword ? "搜尋結果" : letter === "recent" ? "最近來店" : letter === "all" ? "全部" : `${letter} 開頭`;
+      document.getElementById("countText").textContent =
+        total > limit ? `${scope}：共 ${total} 台，先列 ${limit} 台` : `${scope}：共 ${total} 台`;
+      list = list.slice(0, limit);
 
       const ul = document.getElementById("bikeList");
       ul.innerHTML = "";
@@ -319,6 +365,13 @@
         li.append(el("span", "plate", b.plate), main, openButton(b.plate));
         ul.appendChild(li);
       });
+      if (total > limit && !(letter === "recent" && !keyword)) {
+        const more = el("button", "btn-small btn-plain more-btn", `再顯示 ${Math.min(PAGE, total - limit)} 台（還有 ${total - limit} 台）`);
+        more.onclick = () => { showN += PAGE; render(); };
+        const li = el("li", "empty");
+        li.appendChild(more);
+        ul.appendChild(li);
+      }
     }
 
     // ===== 營收明細 =====
@@ -402,7 +455,19 @@
         ul.appendChild(el("li", "empty", "沒有符合的工單"));
         return;
       }
+      let lastDate = null;
       list.slice(0, 200).forEach(r => { // 最多先顯示 200 筆，太多會變慢
+        // 換到新的一天，就先插一條日期分隔：日期（星期）｜幾張｜已完成金額
+        const d = r.date || "";
+        if (d !== lastDate) {
+          lastDate = d;
+          const sameDay = list.filter(x => (x.date || "") === d);
+          const week = d ? `（${"日一二三四五六"[new Date(d + "T00:00").getDay()]}）` : "";
+          const head = el("li", "date-sep");
+          head.append(el("b", "", d ? d.replaceAll("-", "/") + week : "日期不明"),
+            el("span", "", `${sameDay.length} 張｜已完成 ${money(sumDone(sameDay))}`));
+          ul.appendChild(head);
+        }
         const main = el("div", "main");
         main.append(el("div", "", r.items || (r.note ? `備註：${r.note}` : "")), el("div", "sub", `${r.date || "日期不明"}｜${r.model || "未填車型"}`));
         const li = el("li");

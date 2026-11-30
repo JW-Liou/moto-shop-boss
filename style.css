@@ -1115,3 +1115,21 @@ a.btn-small { text-decoration: none; }
 /* 新增工單：項目、零件佔兩格，空出來的格子讓後面的欄位補上 */
 .record-grid { grid-auto-flow: dense; }
 .form-grid .span-2 { grid-column: span 2; }
+
+/* ===== 車輛總覽 ===== */
+/* 上方四格固定排成一列：車輛總數｜本月工單｜本月營收｜工單總數 */
+.overview-stats { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 600px) { .overview-stats { grid-template-columns: 1fr 1fr; } }
+/* 車牌開頭的按鈕列 */
+.letter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.letter-bar button { min-width: 40px; padding: 6px 10px; border: 1.5px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: baseline; justify-content: center; gap: 4px; font-family: ui-monospace, "Consolas", monospace; }
+.letter-bar button small { font-size: 11px; font-weight: 500; color: #64748b; font-family: inherit; }
+.letter-bar button:hover { background: #eff6ff; border-color: #60a5fa; }
+.letter-bar button.active { background: var(--dark); border-color: var(--dark); color: #fff; }
+.letter-bar button.active small { color: #cbd5e1; }
+/* 工單明細：每天前面的日期分隔 */
+.list li.date-sep { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; background: #eef2ff; border: none; border-left: 4px solid #3b82f6; border-radius: 8px; padding: 8px 12px; margin-top: 14px; box-shadow: none; }
+.list li.date-sep:first-child { margin-top: 0; }
+.list li.date-sep b { font-size: 15px; color: #1e3a8a; }
+.list li.date-sep span { font-size: 13px; color: #475569; }
+.more-btn { display: block; margin: 6px auto; }
