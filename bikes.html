@@ -32,13 +32,17 @@
     </div>
   </header>
 
-  <main class="container">
+  <!-- 電腦大螢幕：左 1/3 全部車輛、中間 統計＋排行＋營收、右 1/3 工單明細（三欄各自捲動）；小螢幕照原本順序往下排 -->
+  <main class="container bk-page">
     <!-- 整體統計：每一格都可以點，會跳到下面的明細 -->
-    <section class="card">
+    <section class="card bk-stats">
       <h2>車輛總覽</h2>
-      <div class="stats stats-4 overview-stats">
+      <div class="stats stats-4">
         <div class="stat clickable" onclick="goBikes()">
           <div class="num" id="sBikes">-</div><div class="label">車輛總數 ›</div>
+        </div>
+        <div class="stat clickable" onclick="goOrders('all')">
+          <div class="num" id="sRecords">-</div><div class="label">工單總數 ›</div>
         </div>
         <div class="stat clickable" onclick="goOrders('month')">
           <div class="num" id="sMonth">-</div><div class="label">本月工單 ›</div>
@@ -46,14 +50,11 @@
         <div class="stat clickable" onclick="goRevenue()">
           <div class="num" id="sIncome">-</div><div class="label">本月營收 ›</div>
         </div>
-        <div class="stat clickable" onclick="goOrders('all')">
-          <div class="num" id="sRecords">-</div><div class="label">工單總數 ›</div>
-        </div>
       </div>
     </section>
 
     <!-- 排行 -->
-    <div class="two-col">
+    <div class="two-col bk-ranks">
       <section class="card">
         <h2>熱門維修項目</h2>
         <ol class="rank" id="topItems"></ol>
@@ -257,7 +258,16 @@
 
     // ===== 點上方的格子，跳到下面的明細 =====
     function scrollToSection(id) {
-      document.getElementById(id).scrollIntoView({ behavior: "smooth" });
+      const box = document.getElementById(id);
+      // 大螢幕的左右兩欄本來就在畫面上：捲回欄位頂端，閃一下提示就好
+      if (matchMedia("(min-width: 1200px)").matches && (id === "bikeSection" || id === "orderSection")) {
+        box.scrollTo({ top: 0, behavior: "smooth" });
+        box.classList.remove("flash");
+        void box.offsetWidth; // 讓動畫可以重播
+        box.classList.add("flash");
+        return;
+      }
+      box.scrollIntoView({ behavior: "smooth" });
     }
 
     function goBikes() {
@@ -290,7 +300,8 @@
     let showN = PAGE;
     let letter = "recent";    // 目前選的開頭："recent"、"all"、"0"～"9"、"A"～"Z"
 
-    // 車牌開頭的按鈕：0～9、A～Z，只列出有車的，旁邊小字是台數
+    // 車牌開頭的按鈕：上面「最近來店／全部」，下面 0～9、A～Z 排成整齊的格子
+    // 沒有車的開頭會變淡、不能按；滑鼠移上去會顯示幾台
     function renderLetterBar() {
       const counts = {};
       bikes.forEach(b => {
@@ -299,24 +310,30 @@
       });
       const bar = document.getElementById("letterBar");
       bar.innerHTML = "";
-      const add = (key, text, n) => {
-        const btn = el("button", key === letter ? "active" : "", text);
-        if (n !== undefined) btn.appendChild(el("small", "", n));
-        btn.onclick = () => {
-          letter = key;
-          showN = PAGE;
-          document.getElementById("filter").value = "";
-          renderLetterBar();
-          render();
-        };
-        bar.appendChild(btn);
+      const pick = key => {
+        letter = key;
+        showN = PAGE;
+        document.getElementById("filter").value = "";
+        renderLetterBar();
+        render();
       };
-      add("recent", "最近來店");
-      Object.keys(counts).sort((a, b) => {
-        const da = /\d/.test(a), dbb = /\d/.test(b);
-        return da === dbb ? a.localeCompare(b) : (da ? -1 : 1); // 數字在前、英文在後
-      }).forEach(c => add(c, c, counts[c]));
-      add("all", "全部", bikes.length);
+
+      const mode = el("div", "chips lb-mode");
+      [["recent", "最近來店"], ["all", `全部 ${bikes.length.toLocaleString()} 台`]].forEach(([key, text]) => {
+        const btn = el("button", key === letter ? "active" : "", text);
+        btn.onclick = () => pick(key);
+        mode.appendChild(btn);
+      });
+
+      const grid = el("div", "lb-grid");
+      "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(c => {
+        const btn = el("button", c === letter ? "active" : "", c);
+        btn.title = counts[c] ? `${c} 開頭：${counts[c]} 台` : `沒有 ${c} 開頭的車`;
+        btn.disabled = !counts[c];
+        btn.onclick = () => pick(c);
+        grid.appendChild(btn);
+      });
+      bar.append(mode, grid);
     }
 
     function render() {

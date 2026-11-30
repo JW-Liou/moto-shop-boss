@@ -1117,19 +1117,43 @@ a.btn-small { text-decoration: none; }
 .form-grid .span-2 { grid-column: span 2; }
 
 /* ===== 車輛總覽 ===== */
-/* 上方四格固定排成一列：車輛總數｜本月工單｜本月營收｜工單總數 */
-.overview-stats { grid-template-columns: repeat(4, 1fr); }
-@media (max-width: 600px) { .overview-stats { grid-template-columns: 1fr 1fr; } }
-/* 車牌開頭的按鈕列 */
-.letter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
-.letter-bar button { min-width: 40px; padding: 6px 10px; border: 1.5px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: baseline; justify-content: center; gap: 4px; font-family: ui-monospace, "Consolas", monospace; }
-.letter-bar button small { font-size: 11px; font-weight: 500; color: #64748b; font-family: inherit; }
-.letter-bar button:hover { background: #eff6ff; border-color: #60a5fa; }
-.letter-bar button.active { background: var(--dark); border-color: var(--dark); color: #fff; }
-.letter-bar button.active small { color: #cbd5e1; }
+/* 車牌開頭：上面「最近來店／全部」，下面 36 格整齊排列 */
+.letter-bar { margin: 12px 0 6px; display: flex; flex-direction: column; gap: 8px; }
+.lb-mode { display: inline-flex; align-self: flex-start; }
+.lb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; }
+.lb-grid button { height: 32px; padding: 0; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 7px; font: inherit; font-family: ui-monospace, "Consolas", monospace; font-size: 15px; font-weight: 700; cursor: pointer; }
+.lb-grid button:hover:not(:disabled) { background: #eff6ff; border-color: #60a5fa; }
+.lb-grid button.active { background: var(--dark); border-color: var(--dark); color: #fff; }
+.lb-grid button:disabled { background: #f8fafc; color: #cbd5e1; border-color: #e2e8f0; cursor: default; }
+.more-btn { display: block; margin: 6px auto; }
+
+/* 大螢幕三欄：左 全部車輛、中 統計／排行／營收、右 工單明細 */
+@media (min-width: 1200px) {
+  .container.bk-page {
+    max-width: none; padding: 16px 20px 24px;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; align-items: start;
+    grid-template-areas: "bikes stats orders" "bikes ranks orders" "bikes rev orders";
+    grid-template-rows: auto auto 1fr;
+  }
+  .bk-page .bk-stats { grid-area: stats; }
+  .bk-page .bk-ranks { grid-area: ranks; grid-template-columns: 1fr 1fr; }
+  .bk-page #revenueSection { grid-area: rev; }
+  .bk-page #bikeSection { grid-area: bikes; }
+  .bk-page #orderSection { grid-area: orders; }
+  /* 左右兩欄固定在畫面上，清單在欄位裡面自己捲 */
+  .bk-page #bikeSection, .bk-page #orderSection {
+    position: sticky; top: 72px; margin-bottom: 0;
+    max-height: calc(100vh - 90px); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .bk-page .stats-4 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1500px) { .bk-page .stats-4 { grid-template-columns: repeat(4, 1fr); } }
+
 /* 工單明細：每天前面的日期分隔 */
 .list li.date-sep { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; background: #eef2ff; border: none; border-left: 4px solid #3b82f6; border-radius: 8px; padding: 8px 12px; margin-top: 14px; box-shadow: none; }
 .list li.date-sep:first-child { margin-top: 0; }
 .list li.date-sep b { font-size: 15px; color: #1e3a8a; }
 .list li.date-sep span { font-size: 13px; color: #475569; }
 .more-btn { display: block; margin: 6px auto; }
+@keyframes bk-flash { 0% { box-shadow: 0 0 0 3px #60a5fa; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.card.flash { animation: bk-flash 1.2s ease-out; }
