@@ -70,3 +70,17 @@
   brand.addEventListener("click", e => { if (fired) e.preventDefault(); });
   brand.addEventListener("contextmenu", e => e.preventDefault());   // 手機長按不要跳出選單
 })();
+
+// ----- 4. 清單整列都可以點：點那一欄任何地方，等於按右邊的「打開」 -----
+// 例外：點在車牌上不會打開（車牌要能點兩下、拖曳選取來複製）；
+//       有選取文字時也不會打開；點到其他按鈕、輸入框照它們自己的功能
+document.addEventListener("click", e => {
+  const li = e.target.closest("li");
+  if (!li) return;
+  const btn = li.querySelector(".open-btn");
+  if (!btn || e.target.closest(".open-btn")) return;
+  if (e.target.closest(".plate, button, a, input, select, textarea, label")) return;
+  const sel = window.getSelection();
+  if (sel && !sel.isCollapsed && li.contains(sel.anchorNode)) return;
+  btn.click();
+});

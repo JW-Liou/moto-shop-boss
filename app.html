@@ -414,7 +414,7 @@
         return;
       }
       list.forEach(r => {
-        const btn = el("button", "btn-small", "打開");
+        const btn = el("button", "btn-small open-btn", "打開");
         btn.onclick = () => openPlate(r.plate);
         const li = el("li");
         li.append(el("span", "plate", r.plate), el("div", "main sub", r.model || "未填車型"), btn);
@@ -936,7 +936,7 @@
           : `${r.bikes.model || "未填車型"}｜${r.date || "日期不明"}`;
         main.append(el("div", "", recText(r)), el("div", "sub", sub));
 
-        const openBtn = el("button", "btn-small", "打開");
+        const openBtn = el("button", "btn-small open-btn", "打開");
         openBtn.onclick = () => openPlate(r.bikes.plate);
 
         const li = el("li");

@@ -289,7 +289,7 @@
     }
 
     function openButton(plate) {
-      const btn = el("button", "btn-small", "打開");
+      const btn = el("button", "btn-small open-btn", "打開");
       btn.onclick = () => location.href = "app.html?plate=" + encodeURIComponent(plate);
       return btn;
     }

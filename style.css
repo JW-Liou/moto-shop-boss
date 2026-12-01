@@ -1157,3 +1157,8 @@ a.btn-small { text-decoration: none; }
 .more-btn { display: block; margin: 6px auto; }
 @keyframes bk-flash { 0% { box-shadow: 0 0 0 3px #60a5fa; } 100% { box-shadow: 0 0 0 0 transparent; } }
 .card.flash { animation: bk-flash 1.2s ease-out; }
+
+/* 整列可以點（js/ui.js 第 4 段）：滑過整列會變色、游標變手指；車牌維持可以選取文字 */
+.list li:has(.open-btn) { cursor: pointer; }
+.list li:has(.open-btn):hover { background: #f1f5f9; }
+.list li:has(.open-btn) .plate { cursor: text; user-select: text; -webkit-user-select: text; }
