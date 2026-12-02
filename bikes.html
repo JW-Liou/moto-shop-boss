@@ -111,11 +111,6 @@
           <option value="all" selected>全部</option>
           <option value="month">本月</option>
         </select>
-        <select id="oStatus" onchange="renderOrders()">
-          <option value="all">全部狀態</option>
-          <option>待修</option>
-          <option>已完成</option>
-        </select>
         <button class="btn-small" onclick="exportOrders()">匯出 Excel</button>
       </div>
       <p class="info" id="oCountText"></p>
@@ -127,7 +122,6 @@
     let bikes = [];      // 整理好的車輛資料
     let allRecords = []; // 所有工單（每筆都加上車牌、車型，方便列明細）
 
-    const STATUS_CLASS = { "待修": "todo", "維修中": "doing", "已完成": "done" };
 
     // 小工具：建立一個元素，順便設定 class 和文字
     function el(tag, className, text) {
@@ -276,7 +270,6 @@
 
     function goOrders(period) {
       document.getElementById("oPeriod").value = period; // "month" 或 "all"
-      document.getElementById("oStatus").value = "all";
       document.getElementById("oKeyword").value = "";
       renderOrders();
       scrollToSection("orderSection");
@@ -451,11 +444,9 @@
       const keyword = document.getElementById("oKeyword").value.trim().toUpperCase();
       const plateKey = keyword.replace(/[^A-Z0-9]/g, "");
       const period = document.getElementById("oPeriod").value;
-      const status = document.getElementById("oStatus").value;
 
       let list = allRecords;
       if (period === "month") list = list.filter(r => r.date && r.date.startsWith(thisMonth()));
-      if (status !== "all") list = list.filter(r => r.status === status);
       if (keyword) {
         list = list.filter(r =>
           (r.items || "").toUpperCase().includes(keyword) || (plateKey && r.plate.includes(plateKey))
@@ -491,7 +482,6 @@
         li.append(
           el("span", "plate", r.plate),
           main,
-          el("span", "badge " + (STATUS_CLASS[r.status] || ""), r.status || "-"),
           el("div", "money", money(r.total)),
           openButton(r.plate)
         );
@@ -522,7 +512,6 @@
         車牌: r.plate,
         車型: r.model,
         項目: r.items,
-        狀態: r.status,
         金額: r.total || 0
       }));
       saveExcel(rows, "工單明細");

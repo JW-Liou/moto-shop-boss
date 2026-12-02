@@ -184,8 +184,6 @@
           ${field("項目", "items", a.items)}
         </div>`;
     } else {
-      const st = ["已完成", "待修"]
-        .map(s => `<option ${s === (a.status === "待修" ? "待修" : "已完成") ? "selected" : ""}>${s}</option>`).join("");
       card.innerHTML = `<b>新增工單（日期：今天）</b>
         <div class="ai-grid">
           ${field("車牌", "plate", a.plate)}
@@ -193,7 +191,6 @@
           ${field("零件", "parts", a.parts)}
           ${field("金額（元）", "total", a.total, "number")}
           ${field("里程（公里）", "mileage", a.mileage, "number")}
-          <label>狀態<select name="status">${st}</select></label>
         </div>
         <div class="ai-parts" hidden>
           <div class="ai-parts-head">扣庫存的零件
@@ -366,8 +363,8 @@
       items: f.items.trim(),
       parts: (f.parts || "").trim(),
       total: Number(f.total) || 0,
-      status: f.status || "已完成",
-      completed_at: f.status === "已完成" ? new Date().toISOString() : null
+      status: "已完成",                       // 不再分待修，新增就是已完成
+      completed_at: new Date().toISOString()
     }).select("id").single();
     if (error) throw new Error("新增工單失敗：" + error.message);
     let stockNote = "";

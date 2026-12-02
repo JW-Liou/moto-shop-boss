@@ -392,7 +392,6 @@
       const row = el("div", "rec");
       const top = el("div", "rec-top");
       const left = el("span", "rec-date", r.date.replaceAll("-", "/"));
-      if (r.status !== "已完成") left.appendChild(el("span", "badge " + (r.status === "維修中" ? "doing" : "todo"), r.status));
       top.append(left, el("span", "rec-total", money(r.total)));
       row.append(top, el("div", "rec-items", r.items));
       const sub = [r.parts ? "零件：" + r.parts : "", r.mileage ? `里程 ${r.mileage.toLocaleString()} 公里` : ""].filter(Boolean).join("｜");

@@ -89,11 +89,6 @@
         <p class="insight" id="itemInsight"></p>
         <div class="hbars" id="itemBars"></div>
       </section>
-      <section class="card">
-        <h2>工單狀態</h2>
-        <p class="insight" id="statusInsight"></p>
-        <div class="donut-wrap" id="statusDonut"></div>
-      </section>
     </div>
 
     <!-- 5. 客人 -->
@@ -313,7 +308,6 @@
       renderWeek(r, cur);
       renderHour(cur);
       renderItems(cur);
-      renderStatus(cur);
       renderCustomers(cur);
       renderTop(cur);
       renderBikes(cur);
@@ -434,20 +428,6 @@
       hbars($("itemBars"), list.map(([k, v]) => ({ label: k, value: v, text: `${v} 次・${pct(v, cur.orders.length)}%` })));
       $("itemInsight").textContent = list.length
         ? `${list[0][0]}最常做，${pct(list[0][1], cur.orders.length)}% 的工單都有。`
-        : "這段期間沒有工單。";
-    }
-
-    // ----- 工單狀態 -----
-    function renderStatus(cur) {
-      const n = s => cur.orders.filter(x => x.status === s).length;
-      const segs = [
-        { label: "已完成", value: n("已完成"), color: C.done },
-        { label: "待修", value: cur.orders.length - n("已完成"), color: C.todo }
-      ];
-      donut($("statusDonut"), segs, String(cur.orders.length), "張工單");
-      const open = segs[1].value;
-      $("statusInsight").textContent = cur.orders.length
-        ? (open ? `還有 ${open} 張待修。` : "全部工單都完成了。")
         : "這段期間沒有工單。";
     }
 
