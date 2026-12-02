@@ -1172,3 +1172,20 @@ a.btn-small { text-decoration: none; }
 /* 工作看板：今日完成的標題（待修分頁已取消） */
 .board-title { display: flex; align-items: center; gap: 8px; margin: 20px 0 8px; font-size: 16px; }
 .board-title span { background: var(--dark); color: #fff; border-radius: 999px; padding: 1px 10px; font-size: 13px; }
+
+/* 清單裡的車牌放大、更明顯（主畫面看板、最近查詢、營收、車輛總覽、客戶查詢都適用） */
+.list .plate, .board-list .plate {
+  font-size: 19px; padding: 4px 12px; border-width: 2.5px; border-radius: 7px;
+  letter-spacing: 2px; font-weight: 900; min-width: 118px; text-align: center;
+  background: #fffbea; box-shadow: 0 2px 0 #000;
+}
+@media (max-width: 600px) {
+  .list .plate, .board-list .plate { font-size: 17px; padding: 3px 9px; min-width: 104px; letter-spacing: 1.5px; }
+}
+/* 主畫面：長的工單項目不會把整欄撐寬（手機上原本會超出畫面） */
+@media (max-width: 999px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.layout .content { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 400px) {
+  .board-list li { gap: 8px; }
+  .list .plate, .board-list .plate { font-size: 16px; padding: 3px 7px; min-width: 96px; letter-spacing: 1px; }
+}
