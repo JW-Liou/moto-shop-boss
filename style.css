@@ -1189,3 +1189,9 @@ a.btn-small { text-decoration: none; }
   .board-list li { gap: 8px; }
   .list .plate, .board-list .plate { font-size: 16px; padding: 3px 7px; min-width: 96px; letter-spacing: 1px; }
 }
+
+/* ===== 主畫面：左邊工作看板、右邊預約／便條／最近查詢加寬，不要那麼擠 ===== */
+@media (min-width: 1200px) { .layout { grid-template-columns: 360px minmax(0, 1fr) 340px; } }
+@media (min-width: 1400px) { .layout { grid-template-columns: 400px minmax(0, 1fr) 380px; } }
+@media (min-width: 1500px) { .layout { grid-template-columns: 430px minmax(0, 1fr) 410px; } }
+@media (min-width: 1800px) { .layout { grid-template-columns: 490px minmax(0, 1fr) 460px; } }
