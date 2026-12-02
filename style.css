@@ -1162,3 +1162,9 @@ a.btn-small { text-decoration: none; }
 .list li:has(.open-btn) { cursor: pointer; }
 .list li:has(.open-btn):hover { background: #f1f5f9; }
 .list li:has(.open-btn) .plate { cursor: text; user-select: text; -webkit-user-select: text; }
+
+/* 今日營收：整列可以點、金額放大 */
+.list li.click-row { cursor: pointer; }
+.list li.click-row:hover { background: #f1f5f9; }
+.list li.click-row .plate { cursor: text; user-select: text; -webkit-user-select: text; }
+#revList .money { font-size: 20px; font-weight: 800; white-space: nowrap; }

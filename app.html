@@ -981,10 +981,15 @@
         const time = new Date(r.completed_at).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false });
         const main = el("div", "main");
         main.append(el("div", "", recText(r)), el("div", "sub", `${time} 完成｜${r.bikes.model || "未填車型"}`));
-        const btn = el("button", "btn-small open-btn", "打開");
-        btn.onclick = () => openRevenueRecord(r);
-        const li = el("li");
-        li.append(el("span", "plate", r.bikes.plate), main, el("div", "money", `$${(r.total || 0).toLocaleString()}`), btn);
+        // 整列點了就打開那張工單（不放按鈕）；點車牌或選取文字時不打開，車牌照樣能選取複製
+        const li = el("li", "click-row");
+        li.onclick = e => {
+          if (e.target.closest(".plate")) return;
+          const sel = window.getSelection();
+          if (sel && !sel.isCollapsed && li.contains(sel.anchorNode)) return;
+          openRevenueRecord(r);
+        };
+        li.append(el("span", "plate", r.bikes.plate), main, el("div", "money", `$${(r.total || 0).toLocaleString()}`));
         ul.appendChild(li);
       });
     }
