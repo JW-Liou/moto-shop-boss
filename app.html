@@ -994,13 +994,10 @@
       });
     }
 
-    // 從今日營收點一筆：關掉營收視窗 → 打開那台車 → 直接打開那張工單的編輯視窗
-    async function openRevenueRecord(r) {
+    // 從今日營收點一筆：關掉營收視窗 → 打開那台車（看它的工單紀錄）
+    function openRevenueRecord(r) {
       closeRevenue();
-      document.getElementById("plateInput").value = r.bikes.plate;
-      await searchPlate();
-      window.scrollTo(0, 0);
-      if (currentBike && currentBike.id === r.bike_id) openEdit(r);
+      openPlate(r.bikes.plate);
     }
 
     function closeRevenue() {
