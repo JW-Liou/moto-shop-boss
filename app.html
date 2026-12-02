@@ -981,10 +981,21 @@
         const time = new Date(r.completed_at).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false });
         const main = el("div", "main");
         main.append(el("div", "", recText(r)), el("div", "sub", `${time} 完成｜${r.bikes.model || "未填車型"}`));
+        const btn = el("button", "btn-small open-btn", "打開");
+        btn.onclick = () => openRevenueRecord(r);
         const li = el("li");
-        li.append(el("span", "plate", r.bikes.plate), main, el("div", "money", `$${(r.total || 0).toLocaleString()}`));
+        li.append(el("span", "plate", r.bikes.plate), main, el("div", "money", `$${(r.total || 0).toLocaleString()}`), btn);
         ul.appendChild(li);
       });
+    }
+
+    // 從今日營收點一筆：關掉營收視窗 → 打開那台車 → 直接打開那張工單的編輯視窗
+    async function openRevenueRecord(r) {
+      closeRevenue();
+      document.getElementById("plateInput").value = r.bikes.plate;
+      await searchPlate();
+      window.scrollTo(0, 0);
+      if (currentBike && currentBike.id === r.bike_id) openEdit(r);
     }
 
     function closeRevenue() {
