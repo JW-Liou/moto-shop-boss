@@ -1194,4 +1194,4 @@ a.btn-small { text-decoration: none; }
 @media (min-width: 1200px) { .layout { grid-template-columns: 360px minmax(0, 1fr) 340px; } }
 @media (min-width: 1400px) { .layout { grid-template-columns: 400px minmax(0, 1fr) 380px; } }
 @media (min-width: 1500px) { .layout { grid-template-columns: 430px minmax(0, 1fr) 410px; } }
-@media (min-width: 1800px) { .layout { grid-template-columns: 490px minmax(0, 1fr) 460px; } }
+@media (min-width: 1800px) { .layout { grid-template-columns: 440px minmax(0, 1fr) 410px; } }
