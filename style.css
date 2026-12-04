@@ -1195,3 +1195,44 @@ a.btn-small { text-decoration: none; }
 @media (min-width: 1400px) { .layout { grid-template-columns: 400px minmax(0, 1fr) 380px; } }
 @media (min-width: 1500px) { .layout { grid-template-columns: 430px minmax(0, 1fr) 410px; } }
 @media (min-width: 1800px) { .layout { grid-template-columns: 440px minmax(0, 1fr) 410px; } }
+
+/* ===== 工單的檢查項目（可複選） ===== */
+.check-field { display: flex; flex-direction: column; gap: 6px; }
+.check-field .field-label { font-weight: 700; font-size: 14px; }
+.check-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.check-chip { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 7px 12px; border: 1.5px solid #cbd5e1; border-radius: 999px; background: #fff; font-weight: 600; font-size: 14px; cursor: pointer; user-select: none; }
+.check-chip input { width: 16px; height: 16px; margin: 0; accent-color: #16a34a; }
+.check-chip:has(input:checked) { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+.checks-sub { color: #15803d; }
+/* 車輛資料：上次檢查 */
+.last-checks { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 6px 0 2px; font-size: 14px; }
+.last-checks .last-title { font-weight: 700; color: #14532d; }
+.last-checks .last-check { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 3px 8px; color: #334155; }
+.last-checks .last-check b { color: #14532d; }
+
+/* ===== 計算機 ===== */
+.calc:focus { outline: none; }
+.calc:focus-within .calc-display, .calc:focus .calc-display { box-shadow: 0 0 0 2px #60a5fa; }
+.calc-display { background: #0f172a; color: #fff; border-radius: 12px; padding: 10px 14px; text-align: right; margin: 10px 0; cursor: text; }
+.calc-expr { font-size: 14px; color: #94a3b8; min-height: 20px; word-break: break-all; }
+.calc-val { font-size: 34px; font-weight: 800; letter-spacing: 1px; word-break: break-all; }
+.calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.calc-key { height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; font: inherit; font-size: 20px; font-weight: 700; color: #0f172a; cursor: pointer; }
+.calc-key:hover { background: #f1f5f9; }
+.calc-key:active { transform: translateY(1px); }
+.calc-key.fn { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.calc-key.op { background: #e0e7ff; color: #1e3a8a; border-color: #c7d2fe; font-size: 22px; }
+.calc-key.eq { grid-row: span 2; background: var(--primary, #2563eb); color: #fff; border-color: transparent; }
+.calc-key.zero { grid-column: span 1; }
+.calc-fill { width: 100%; margin-top: 10px; }
+.calc-tip { font-size: 12px; color: #64748b; margin: 8px 0 0; }
+.calc-pick { border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; margin-top: 8px; max-height: 240px; overflow-y: auto; }
+.calc-from, .calc-empty { margin: 0 0 6px; font-size: 13px; color: #475569; }
+.calc-row { display: flex; align-items: center; gap: 8px; margin: 0; padding: 5px 0; border-top: 1px solid #f1f5f9; font-weight: 500; cursor: pointer; }
+.calc-row input { width: 16px; height: 16px; margin: 0; }
+.calc-row-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calc-row b { font-size: 16px; }
+/* 檢查項目按鈕：勾選框跟字排同一行（蓋過一般表單 label 的上下排列） */
+.form-grid .check-chip, .check-chip { flex-direction: row !important; width: auto; }
+.check-chip input[type="checkbox"] { width: 16px !important; height: 16px; padding: 0; flex: none; }
+.calc-row input[type="checkbox"] { width: 16px !important; height: 16px; padding: 0; flex: none; }

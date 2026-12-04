@@ -84,3 +84,28 @@ document.addEventListener("click", e => {
   if (sel && !sel.isCollapsed && li.contains(sel.anchorNode)) return;
   btn.click();
 });
+
+// ----- 5. 畫面縮放固定 100% -----
+// 電腦上按 Ctrl＋滾輪、Ctrl＋／－ 不會再把畫面放大縮小；
+// 如果瀏覽器之前已經被放大（例如 125%），自動把畫面縮回 100% 的大小。
+// 手機、平板不處理（它們本來就要用手指縮放）。
+(function lockZoom() {
+  if (matchMedia("(pointer: coarse)").matches) return;
+  document.addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "_", "Add", "Subtract"].includes(e.key)) e.preventDefault();
+  });
+  const LEVELS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+  const fix = () => {
+    if (!window.outerWidth || !window.innerWidth) return;
+    const ratio = window.outerWidth / window.innerWidth;           // 約等於瀏覽器目前的縮放
+    const level = LEVELS.reduce((a, b) => Math.abs(b - ratio) < Math.abs(a - ratio) ? b : a);
+    // 再用螢幕像素比對一次：瀏覽器縮放 × Windows 縮放 應該等於像素比，對不上就不動（例如開著開發者工具）
+    const os = (window.devicePixelRatio || 1) / level;
+    const osOk = [1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3].some(x => Math.abs(x - os) < 0.03);
+    const ok = Math.abs(level - ratio) < 0.04 && level !== 1 && osOk; // 對得上瀏覽器的縮放級距才處理
+    document.documentElement.style.zoom = ok ? String(1 / level) : "";
+  };
+  fix();
+  window.addEventListener("resize", fix);
+})();

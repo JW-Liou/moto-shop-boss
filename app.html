@@ -78,6 +78,7 @@
         <div class="bike-head" id="bikeTitle"></div>
         <p class="info" id="bikeInfo"></p>
         <p class="info check-line" id="bikeCheck"></p>
+        <div class="last-checks" id="lastChecks" hidden></div>
         <p class="appt-note" id="bikeAppt" hidden></p>
 
         <!-- 登記／修改車主：填同一支電話，多台車就會連到同一位客戶 -->
@@ -119,7 +120,12 @@
           <label class="span-2">項目<input id="rItems" placeholder="選常用項目或自己打"></label>
           <label class="span-2">零件<input id="rParts" placeholder="例如：機油 0.8L"></label>
           <label>金額（元）<input type="number" id="rAmount"></label>
-          <label>備註<input id="rNote" placeholder="只打備註也可以存"></label>
+          <label class="span-2">備註<input id="rNote" placeholder="只打備註也可以存"></label>
+          <!-- 檢查項目：只是看過、沒拆沒換的，勾起來；下次進來就知道多久以前檢查過 -->
+          <div class="span-2 check-field">
+            <span class="field-label">檢查項目（可複選）</span>
+            <div class="check-chips" id="rChecks"></div>
+          </div>
         </div>
         <!-- 用了哪些零件：存檔後自動扣庫存（還沒啟用庫存時會自動藏起來） -->
         <div class="use-parts" id="useParts" hidden>
@@ -198,22 +204,21 @@
         <ul class="list compact" id="apptList"></ul>
       </section>
 
-      <!-- 店內便條 -->
-      <section class="card">
-        <h2>店內便條</h2>
-        <div class="note-add">
-          <input id="noteInput" placeholder="寫點什麼，例如：ABC-1234 零件週五到"
-                 onkeydown="if (event.key === 'Enter') addNote()">
-          <button class="btn-small" onclick="addNote()">新增</button>
+      <!-- 計算機：可以手動按，也可以把工單「項目」「零件」裡打的金額抓出來加總 -->
+      <section class="card calc" id="calcCard" tabindex="-1">
+        <div class="card-head">
+          <h2>計算機</h2>
+          <button class="btn-small" onclick="calcFromRecord()" title="把工單項目、零件裡打的金額抓出來加總">抓工單金額</button>
         </div>
-        <ul class="list compact" id="noteList"></ul>
-        <button class="btn-link" onclick="clearDoneNotes()">清除已完成的便條</button>
-      </section>
-
-      <!-- 最近查詢 -->
-      <section class="card">
-        <h2>最近查詢</h2>
-        <ul class="list" id="recentList"></ul>
+        <!-- 抓到的金額：每一筆可以取消勾選 -->
+        <div class="calc-pick" id="calcPick" hidden></div>
+        <div class="calc-display" onclick="document.getElementById('calcCard').focus()">
+          <div class="calc-expr" id="calcExpr">&nbsp;</div>
+          <div class="calc-val" id="calcVal">0</div>
+        </div>
+        <div class="calc-keys" id="calcKeys"></div>
+        <button class="btn calc-fill" onclick="calcFillAmount()">填入工單金額</button>
+        <p class="calc-tip">也可以用鍵盤：先點一下計算機，再打數字、＋－＊／、Enter、Esc 清除</p>
       </section>
     </aside>
   </main>
@@ -254,7 +259,11 @@
         <label class="span-2">項目<input id="eItems"></label>
         <label class="span-2">零件<input id="eParts"></label>
         <label>金額（元）<input type="number" id="eAmount"></label>
-        <label>備註<input id="eNote"></label>
+        <label class="span-2">備註<input id="eNote"></label>
+        <div class="span-2 check-field">
+          <span class="field-label">檢查項目（可複選）</span>
+          <div class="check-chips" id="eChecks"></div>
+        </div>
       </div>
       <!-- 這張工單扣了哪些庫存零件；改了會自動補扣或加回庫存 -->
       <div class="use-parts" id="eUseParts" hidden>
@@ -345,10 +354,52 @@
     // 狀態對應的顏色 class
 
     // 常用項目（照店裡的保養表），想增加或刪除直接改這裡
+    // 檢查項目：只是檢查過、沒拆沒換（可以在這裡增減）
+    const CHECK_ITEMS = ["傳動檢查", "空濾檢查", "輪胎檢查", "煞車檢查", "電瓶檢查", "火星塞檢查", "燈光檢查", "冷卻水檢查"];
+
+    // 畫出可以複選的檢查項目按鈕
+    function renderCheckChips(boxId, selected = []) {
+      const box = document.getElementById(boxId);
+      box.innerHTML = "";
+      CHECK_ITEMS.forEach(name => {
+        const label = el("label", "check-chip");
+        const input = el("input");
+        input.type = "checkbox";
+        input.value = name;
+        input.checked = selected.includes(name);
+        label.append(input, el("span", "", name.replace("檢查", "")));
+        box.appendChild(label);
+      });
+    }
+    function getChecks(boxId) {
+      return [...document.querySelectorAll(`#${boxId} input:checked`)].map(i => i.value);
+    }
+
+    // 車輛資料：每個檢查項目上一次是什麼時候、幾公里（下次進來就知道要不要再拆）
+    function showLastChecks(records) {
+      const box = document.getElementById("lastChecks");
+      box.innerHTML = "";
+      const rows = [];
+      CHECK_ITEMS.forEach(name => {
+        const r = records.find(x => (x.checks || []).includes(name)); // 工單已經照日期新到舊排好
+        if (!r) return;
+        const days = r.date ? Math.round((new Date(today()) - new Date(r.date)) / 86400000) : null;
+        const ago = days === null ? "日期不明" : days === 0 ? "今天" : days < 60 ? `${days} 天前` : `${Math.floor(days / 30)} 個月前`;
+        const km = r.mileage ? `、${r.mileage.toLocaleString()} 公里` : "";
+        const sinceKm = r.mileage && currentBike.mileage > r.mileage ? `（之後騎了 ${(currentBike.mileage - r.mileage).toLocaleString()} 公里）` : "";
+        const item = el("span", "last-check");
+        item.append(el("b", "", name.replace("檢查", "")), ` ${r.date ? r.date.replaceAll("-", "/") : ""}｜${ago}${km}${sinceKm}`);
+        rows.push(item);
+      });
+      box.hidden = rows.length === 0;
+      if (rows.length) box.append(el("span", "last-title", "上次檢查："), ...rows);
+    }
+
     const COMMON_ITEMS = ["大保養", "機油", "齒輪油", "空濾", "火星塞", "煞車皮", "煞車油", "輪胎", "皮帶", "普利珠", "電瓶"];
 
     // 工單要顯示的文字：有項目就用項目，只打備註的就顯示備註
-    const recText = r => r.items || (r.note ? `備註：${r.note}` : "（沒有填項目）");
+    const recText = r => r.items || (r.note ? `備註：${r.note}`
+      : r.checks && r.checks.length ? `檢查：${r.checks.map(c => c.replace("檢查", "")).join("、")}` : "（沒有填項目）");
 
     // 小工具：建立一個元素，順便設定 class 和文字
     function el(tag, className, text) {
@@ -397,6 +448,7 @@
 
     function showRecent() {
       const ul = document.getElementById("recentList");
+      if (!ul) return;              // 最近查詢已經從畫面拿掉（還是會記錄，之後要放回來很快）
       ul.innerHTML = "";
       const list = getRecent();
       if (list.length === 0) {
@@ -432,14 +484,12 @@
       loadDashboard();
 
       loadAppointments();
-      loadNotes();
       loadStockParts();
       loadOnlineNews();
       // 每 1 分鐘自動更新一次（別台電腦或手機新增的資料也會出現）
       setInterval(() => {
         loadDashboard();
         loadAppointments();
-        loadNotes();
         loadStockParts();
         loadOnlineNews();
       }, 60000);      
@@ -722,6 +772,7 @@
       }
       currentRecords = data; // 記下來，新增或修改工單時拿來比對里程
       loadLastUsed(data.map(r => r.id)); // 這台車上次用的零件，下次自動帶入
+      showLastChecks(data);
 
       const list = document.getElementById("records");
       list.innerHTML = "";
@@ -742,6 +793,7 @@
           el("div", "sub", `${r.date || "日期不明"}｜${r.mileage ?? "-"} 公里${notified}`)
         );
         if (r.items && r.note) main.append(el("div", "sub", `備註：${r.note}`));
+        if (r.checks && r.checks.length) main.append(el("div", "sub checks-sub", `檢查：${r.checks.map(c => c.replace("檢查", "")).join("、")}`));
 
         // 編輯、刪除按鈕
         const editBtn = el("button", "btn-small", "編輯");
@@ -761,9 +813,10 @@
     async function addRecord() {
       const items = document.getElementById("rItems").value.trim();
       const note = document.getElementById("rNote").value.trim();
+      const checks = getChecks("rChecks");
       const km = Number(document.getElementById("rKm").value) || null;
-      if (!items && !note) {
-        alert("請填寫項目或備註（只打備註也可以）");
+      if (!items && !note && !checks.length) {
+        alert("請填寫項目、備註，或勾選檢查項目");
         return;
       }
 
@@ -784,6 +837,7 @@
         mileage: km,
         items,
         note: note || null,
+        checks: checks.length ? checks : null,
         parts: document.getElementById("rParts").value.trim(),
         total: Number(document.getElementById("rAmount").value) || 0,
         status: "已完成",                     // 不再分待修，新增就是已完成
@@ -804,6 +858,7 @@
       ["rKm", "rItems", "rParts", "rAmount", "rNote"].forEach(id => {
         document.getElementById(id).value = "";
       });
+      renderCheckChips("rChecks");
       showBike();
       loadDashboard();
     }
@@ -957,6 +1012,7 @@
       document.getElementById("eParts").value = r.parts || "";
       document.getElementById("eAmount").value = r.total ?? "";
       document.getElementById("eNote").value = r.note || "";
+      renderCheckChips("eChecks", r.checks || []);
       document.getElementById("editModal").hidden = false;
       loadEditParts(r.id);
     }
@@ -1078,11 +1134,12 @@
       // ① 拿輸入
       const items = document.getElementById("eItems").value.trim();
       const note = document.getElementById("eNote").value.trim();
+      const checks = getChecks("eChecks");
       const km = Number(document.getElementById("eKm").value) || null;
 
       // ② 檢查
-      if (!items && !note) {
-        alert("請填寫項目或備註（只打備註也可以）");
+      if (!items && !note && !checks.length) {
+        alert("請填寫項目、備註，或勾選檢查項目");
         return;
       }
       const ok = checkRecord({
@@ -1100,7 +1157,8 @@
         items,
         parts: document.getElementById("eParts").value.trim(),
         total: Number(document.getElementById("eAmount").value) || 0,
-        note: note || null
+        note: note || null,
+        checks: checks.length ? checks : null
       }).eq("id", editingId);
 
       // ④ 處理錯誤
@@ -1465,6 +1523,151 @@
         return;
       }
       loadAppointments();
+    }
+
+
+    // ===== 計算機 =====
+    // 手動按、用鍵盤打都可以；「抓工單金額」會把項目、零件欄位裡打的數字抓出來加總
+    let calcExpr = "";          // 目前的算式，例如 200+50
+    let calcJustDone = false;   // 剛按完 = 之後再打數字就重新開始
+
+    function setupCalc() {
+      const keys = [
+        ["C", "clear"], ["←", "back"], ["÷", "/"], ["×", "*"],
+        ["7"], ["8"], ["9"], ["−", "-"],
+        ["4"], ["5"], ["6"], ["+", "+"],
+        ["1"], ["2"], ["3"], ["=", "=", "eq"],
+        ["0", "0", "zero"], ["00"], ["."]
+      ];
+      const box = document.getElementById("calcKeys");
+      keys.forEach(([text, key = text, cls = ""]) => {
+        const k = /^[0-9.]+$/.test(key) ? "num" : key === "clear" || key === "back" ? "fn" : "op";
+        const btn = el("button", `calc-key ${k} ${cls}`, text);
+        btn.type = "button";
+        btn.onclick = () => { calcPress(key); document.getElementById("calcCard").focus(); };
+        box.appendChild(btn);
+      });
+      // 鍵盤：點過計算機之後，直接打數字和 + - * / Enter Backspace Esc
+      document.getElementById("calcCard").addEventListener("keydown", e => {
+        if (e.target.matches("input, textarea, select")) return;
+        const map = { Enter: "=", "=": "=", Backspace: "back", Escape: "clear", Delete: "clear", x: "*", X: "*" };
+        const key = map[e.key] || (/^[0-9.+\-*/]$/.test(e.key) ? e.key : null);
+        if (!key) return;
+        e.preventDefault();
+        calcPress(key);
+      });
+      calcShow();
+    }
+
+    // 算出算式的值（只接受數字和 + - * /，不會執行其他東西）
+    function calcEval(expr) {
+      const clean = expr.replace(/[+\-*/.]+$/, "");
+      if (!clean) return 0;
+      if (!/^[0-9+\-*/.]+$/.test(clean)) return NaN;
+      try {
+        const v = Function(`"use strict"; return (${clean});`)();
+        return Number.isFinite(v) ? Math.round(v * 100) / 100 : NaN;
+      } catch {
+        return NaN;
+      }
+    }
+
+    function calcPress(key) {
+      const isOp = "+-*/".includes(key);
+      if (key === "clear") {
+        calcExpr = "";
+        document.getElementById("calcPick").hidden = true;
+      } else if (key === "back") {
+        calcExpr = calcExpr.slice(0, -1);
+      } else if (key === "=") {
+        const v = calcEval(calcExpr);
+        if (!Number.isNaN(v)) calcExpr = String(v);
+        calcJustDone = true;
+        calcShow(true);
+        return;
+      } else if (isOp) {
+        if (!calcExpr) calcExpr = "0";
+        calcExpr = calcExpr.replace(/[+\-*/]$/, "") + key; // 連按兩個運算符號，用後面那個
+      } else {
+        if (calcJustDone) calcExpr = "";
+        const lastNum = calcExpr.split(/[+\-*/]/).pop();
+        if (key === "." && lastNum.includes(".")) return;   // 一個數字只能有一個小數點
+        calcExpr += key;
+      }
+      calcJustDone = false;
+      calcShow();
+    }
+
+    function calcShow(done = false) {
+      const pretty = calcExpr.replace(/\*/g, "×").replace(/\//g, "÷").replace(/-/g, "−").replace(/\+/g, "＋");
+      const v = calcEval(calcExpr);
+      document.getElementById("calcExpr").textContent = done ? "" : (pretty || " ");
+      document.getElementById("calcVal").textContent = Number.isNaN(v) ? "錯誤" : v.toLocaleString();
+    }
+
+    // 從一段文字抓金額：用「、，;」或換行分成一筆一筆，每一筆取最後一個數字
+    // 例：「機油(200)、齒輪油(50)」→ 機油 200、齒輪油 50
+    //     「空濾（0/350）」→ 350；「LGR7 1300」→ 1300；「火星塞（0/送）」→ 0 不算
+    function pickAmounts(text) {
+      return text.split(/[、,，;；\n]+/).map(t => t.trim()).filter(Boolean).map(t => {
+        const nums = t.replace(/,(?=\d{3})/g, "").match(/\d+(?:\.\d+)?/g);
+        const amount = nums ? Number(nums[nums.length - 1]) : 0;
+        return { text: t, amount };
+      }).filter(x => x.amount > 0);
+    }
+
+    // 編輯工單的視窗開著就抓那張，不然抓「新增工單」
+    function calcSource() {
+      const editing = !document.getElementById("editModal").hidden;
+      return editing
+        ? { items: "eItems", parts: "eParts", amount: "eAmount", name: "編輯中的工單" }
+        : { items: "rItems", parts: "rParts", amount: "rAmount", name: "新增工單" };
+    }
+
+    function calcFromRecord() {
+      const src = calcSource();
+      const text = [document.getElementById(src.items)?.value, document.getElementById(src.parts)?.value].filter(Boolean).join("、");
+      const found = pickAmounts(text);
+      const box = document.getElementById("calcPick");
+      box.innerHTML = "";
+      if (!found.length) {
+        box.hidden = false;
+        box.appendChild(el("p", "calc-empty", `${src.name}的項目、零件裡沒有找到金額`));
+        return;
+      }
+      box.appendChild(el("p", "calc-from", `從${src.name}抓到 ${found.length} 筆（不要的取消勾選）`));
+      found.forEach(f => {
+        const row = el("label", "calc-row");
+        const cb = el("input");
+        cb.type = "checkbox";
+        cb.checked = true;
+        cb.onchange = applyPick;
+        cb.dataset.amount = f.amount;
+        row.append(cb, el("span", "calc-row-text", f.text), el("b", "", f.amount.toLocaleString()));
+        box.appendChild(row);
+      });
+      box.hidden = false;
+      applyPick();
+    }
+
+    // 把勾選的金額變成算式，例如 200+50
+    function applyPick() {
+      const amounts = [...document.querySelectorAll("#calcPick input:checked")].map(cb => cb.dataset.amount);
+      calcExpr = amounts.join("+");
+      calcJustDone = false;
+      calcShow();
+    }
+
+    // 計算結果填進工單的「金額」
+    function calcFillAmount() {
+      const v = calcEval(calcExpr);
+      if (Number.isNaN(v)) {
+        alert("算式有錯，請按 C 重新開始");
+        return;
+      }
+      const src = calcSource();
+      document.getElementById(src.amount).value = Math.round(v);
+      toast(`已把 $${Math.round(v).toLocaleString()} 填入${src.name}的金額`, "ok");
     }
 
     // ===== 店內便條 =====
@@ -2359,6 +2562,8 @@
       itemsTimer = setTimeout(refreshPartHints, 500);
     });
     showRecent();
+    renderCheckChips("rChecks");
+    setupCalc();
     checkLogin();
   </script>
 </body>
