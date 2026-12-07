@@ -1561,7 +1561,8 @@
 
     // 算出算式的值（只接受數字和 + - * /，不會執行其他東西）
     function calcEval(expr) {
-      const clean = expr.replace(/[+\-*/.]+$/, "");
+      const clean = expr.replace(/[+\-*/.]+$/, "")
+        .replace(/(^|[+\-*/])0+(?=\d)/g, "$1");   // 去掉數字開頭多的 0（05 → 5），不然嚴格模式會當成錯誤
       if (!clean) return 0;
       if (!/^[0-9+\-*/.]+$/.test(clean)) return NaN;
       try {
