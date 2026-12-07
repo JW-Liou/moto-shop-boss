@@ -1235,4 +1235,7 @@ a.btn-small { text-decoration: none; }
 /* 檢查項目按鈕：勾選框跟字排同一行（蓋過一般表單 label 的上下排列） */
 .form-grid .check-chip, .check-chip { flex-direction: row !important; width: auto; }
 .check-chip input[type="checkbox"] { width: 16px !important; height: 16px; padding: 0; flex: none; }
+.check-other { padding: 3px 6px 3px 12px; }
+.check-other .other-text { width: 130px !important; min-width: 0; margin: 0; padding: 4px 8px; border: none; border-bottom: 1px dashed #94a3b8; border-radius: 0; background: transparent; font-size: 14px; font-weight: 600; color: inherit; }
+.check-other .other-text:focus { outline: none; border-bottom-color: #16a34a; }
 .calc-row input[type="checkbox"] { width: 16px !important; height: 16px; padding: 0; flex: none; }

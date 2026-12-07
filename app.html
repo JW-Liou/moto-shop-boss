@@ -370,9 +370,32 @@
         label.append(input, el("span", "", name.replace("檢查", "")));
         box.appendChild(label);
       });
+
+      // 「其他」：清單裡沒有的，自己打（多項用「、」分開）
+      const others = selected.filter(n => !CHECK_ITEMS.includes(n));
+      const other = el("label", "check-chip check-other");
+      const cb = el("input");
+      cb.type = "checkbox";
+      cb.className = "other-cb";
+      cb.checked = others.length > 0;
+      const text = el("input");
+      text.type = "text";
+      text.className = "other-text";
+      text.placeholder = "其他，自己打";
+      text.value = others.join("、");
+      text.oninput = () => { cb.checked = text.value.trim() !== ""; };   // 有打字就自動勾起來
+      cb.onchange = () => { if (cb.checked) text.focus(); };
+      other.append(cb, text);
+      box.appendChild(other);
     }
     function getChecks(boxId) {
-      return [...document.querySelectorAll(`#${boxId} input:checked`)].map(i => i.value);
+      const list = [...document.querySelectorAll(`#${boxId} input:checked:not(.other-cb)`)].map(i => i.value);
+      if (document.querySelector(`#${boxId} .other-cb`)?.checked) {
+        const typed = document.querySelector(`#${boxId} .other-text`).value
+          .split(/[、,，;；]+/).map(t => t.trim()).filter(Boolean);
+        typed.forEach(t => { if (!list.includes(t)) list.push(t); });
+      }
+      return list;
     }
 
     // 車輛資料：每個檢查項目上一次是什麼時候、幾公里（下次進來就知道要不要再拆）
@@ -380,7 +403,10 @@
       const box = document.getElementById("lastChecks");
       box.innerHTML = "";
       const rows = [];
-      CHECK_ITEMS.forEach(name => {
+      // 固定的檢查項目，再加上以前在「其他」打過的項目
+      const names = [...CHECK_ITEMS];
+      records.forEach(x => (x.checks || []).forEach(c => { if (!names.includes(c)) names.push(c); }));
+      names.forEach(name => {
         const r = records.find(x => (x.checks || []).includes(name)); // 工單已經照日期新到舊排好
         if (!r) return;
         const days = r.date ? Math.round((new Date(today()) - new Date(r.date)) / 86400000) : null;
