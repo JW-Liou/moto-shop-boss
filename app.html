@@ -765,7 +765,8 @@
         .from("service_records")
         .select("*")
         .eq("bike_id", currentBike.id)
-        .order("date", { ascending: false, nullsFirst: false });
+        .order("date", { ascending: false, nullsFirst: false })
+        .order("id", { ascending: false });   // 同一天有好幾張，後開的排前面
       if (error) {
         alert("讀取工單失敗：" + error.message);
         return;

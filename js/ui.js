@@ -85,16 +85,12 @@ document.addEventListener("click", e => {
   btn.click();
 });
 
-// ----- 5. 畫面縮放固定 100% -----
-// 電腦上按 Ctrl＋滾輪、Ctrl＋／－ 不會再把畫面放大縮小；
-// 如果瀏覽器之前已經被放大（例如 125%），自動把畫面縮回 100% 的大小。
+// ----- 5. 打開時畫面預設 100% -----
+// 如果瀏覽器之前被放大縮小過（例如 125%），打開頁面時自動把畫面調回 100% 的大小；
+// 之後要用 Ctrl＋滾輪、Ctrl＋／－ 自己放大縮小都可以（只在打開時調一次，不會一直改回去）。
 // 手機、平板不處理（它們本來就要用手指縮放）。
-(function lockZoom() {
+(function defaultZoom() {
   if (matchMedia("(pointer: coarse)").matches) return;
-  document.addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
-  document.addEventListener("keydown", e => {
-    if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "_", "Add", "Subtract"].includes(e.key)) e.preventDefault();
-  });
   const LEVELS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
   const fix = () => {
     if (!window.outerWidth || !window.innerWidth) return;
@@ -107,5 +103,4 @@ document.addEventListener("click", e => {
     document.documentElement.style.zoom = ok ? String(1 / level) : "";
   };
   fix();
-  window.addEventListener("resize", fix);
 })();
