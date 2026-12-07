@@ -1235,7 +1235,12 @@ a.btn-small { text-decoration: none; }
 /* 檢查項目按鈕：勾選框跟字排同一行（蓋過一般表單 label 的上下排列） */
 .form-grid .check-chip, .check-chip { flex-direction: row !important; width: auto; }
 .check-chip input[type="checkbox"] { width: 16px !important; height: 16px; padding: 0; flex: none; }
-.check-other { padding: 3px 6px 3px 12px; }
-.check-other .other-text { width: 130px !important; min-width: 0; margin: 0; padding: 4px 8px; border: none; border-bottom: 1px dashed #94a3b8; border-radius: 0; background: transparent; font-size: 14px; font-weight: 600; color: inherit; }
-.check-other .other-text:focus { outline: none; border-bottom-color: #16a34a; }
+/* 「其他」：跟其他按鈕一樣大小，後面接一小段可以打字的地方 */
+.check-other { cursor: text; }
+.check-other .other-text { width: 7em !important; min-width: 0; margin: 0 0 0 2px; padding: 0 0 0 6px; border: none; border-left: 1px solid #e2e8f0; border-radius: 0; background: transparent; font: inherit; line-height: inherit; color: inherit; }
+.check-other .other-text::placeholder { color: #94a3b8; font-weight: 500; }
+.check-other .other-text:focus { outline: none; }
+.check-other:focus-within { border-color: #16a34a; box-shadow: 0 0 0 2px #dcfce7; }
+/* 備註、檢查項目各佔一整行，不會左邊空一大塊 */
+.form-grid .span-all { grid-column: 1 / -1; }
 .calc-row input[type="checkbox"] { width: 16px !important; height: 16px; padding: 0; flex: none; }

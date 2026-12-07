@@ -120,9 +120,9 @@
           <label class="span-2">項目<input id="rItems" placeholder="選常用項目或自己打"></label>
           <label class="span-2">零件<input id="rParts" placeholder="例如：機油 0.8L"></label>
           <label>金額（元）<input type="number" id="rAmount"></label>
-          <label class="span-2">備註<input id="rNote" placeholder="只打備註也可以存"></label>
+          <label class="span-all">備註<input id="rNote" placeholder="只打備註也可以存"></label>
           <!-- 檢查項目：只是看過、沒拆沒換的，勾起來；下次進來就知道多久以前檢查過 -->
-          <div class="span-2 check-field">
+          <div class="span-all check-field">
             <span class="field-label">檢查項目（可複選）</span>
             <div class="check-chips" id="rChecks"></div>
           </div>
@@ -259,8 +259,8 @@
         <label class="span-2">項目<input id="eItems"></label>
         <label class="span-2">零件<input id="eParts"></label>
         <label>金額（元）<input type="number" id="eAmount"></label>
-        <label class="span-2">備註<input id="eNote"></label>
-        <div class="span-2 check-field">
+        <label class="span-all">備註<input id="eNote"></label>
+        <div class="span-all check-field">
           <span class="field-label">檢查項目（可複選）</span>
           <div class="check-chips" id="eChecks"></div>
         </div>
@@ -381,11 +381,11 @@
       const text = el("input");
       text.type = "text";
       text.className = "other-text";
-      text.placeholder = "其他，自己打";
+      text.placeholder = "自己打…";
       text.value = others.join("、");
       text.oninput = () => { cb.checked = text.value.trim() !== ""; };   // 有打字就自動勾起來
       cb.onchange = () => { if (cb.checked) text.focus(); };
-      other.append(cb, text);
+      other.append(cb, el("span", "", "其他"), text);
       box.appendChild(other);
     }
     function getChecks(boxId) {
