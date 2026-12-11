@@ -233,11 +233,16 @@
 
   // ----- 工單的「扣庫存零件」：從小助理寫的零件文字猜是哪一個，讓人確認 -----
   let partsCache = null;
+  let ignoreStock = false;   // 庫存「數量先不管」：不顯示剩幾個、不問數量夠不夠
   async function getParts() {
     if (partsCache) return partsCache;
-    const { data, error } = await db.from("parts")
-      .select("id, name, spec, category, unit, stock, price, active").eq("active", true)
-      .order("category").order("name");
+    const [{ data, error }, setting] = await Promise.all([
+      db.from("parts")
+        .select("id, name, spec, category, unit, stock, price, active").eq("active", true)
+        .order("category").order("name"),
+      db.from("inventory_settings").select("ignore_stock").eq("id", 1).maybeSingle()
+    ]);
+    ignoreStock = !setting.error && !!(setting.data && setting.data.ignore_stock);
     partsCache = error ? [] : data;   // 還沒啟用庫存就是空的
     setTimeout(() => (partsCache = null), 60000);
     return partsCache;
@@ -265,7 +270,7 @@
     row.className = "ai-part-row";
     const sel = document.createElement("select");
     sel.innerHTML = `<option value="">${guess && guess.name ? `「${guess.name}」是哪一個？` : "選零件…"}</option>` +
-      parts.map(p => `<option value="${p.id}">${label(p)}（剩 ${p.stock}${p.unit}）</option>`).join("");
+      parts.map(p => `<option value="${p.id}">${label(p)}${ignoreStock ? "" : `（剩 ${p.stock}${p.unit}）`}</option>`).join("");
     if (guess && guess.part) sel.value = guess.part.id;
     const qty = document.createElement("input");
     qty.type = "number"; qty.min = 1; qty.value = (guess && guess.qty) || 1;
@@ -345,7 +350,7 @@
       if (!u.id) throw new Error(`請選好${u.ask.startsWith("「") ? u.ask.replace("？", "") : "零件"}，用不到就按 × 拿掉，或勾「這張不扣庫存」`);
       if (!Number.isInteger(u.qty) || u.qty <= 0) throw new Error("零件數量要是大於 0 的整數");
       const p = parts.find(x => x.id === u.id);
-      if (p && u.qty > p.stock && !confirm(`${label(p)} 只剩 ${p.stock}${p.unit}，確定要用 ${u.qty}${p.unit} 嗎？`)) {
+      if (p && !ignoreStock && u.qty > p.stock && !confirm(`${label(p)} 只剩 ${p.stock}${p.unit}，確定要用 ${u.qty}${p.unit} 嗎？`)) {
         throw new Error("已取消，請修改數量");
       }
     }

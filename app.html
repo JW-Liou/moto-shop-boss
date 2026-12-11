@@ -1110,7 +1110,7 @@
 
     // 庫存夠不夠（extra：比原本多用幾個）
     function confirmStock(p, extra) {
-      if (extra <= 0 || extra <= p.stock) return true;
+      if (ignoreStock || extra <= 0 || extra <= p.stock) return true;
       return confirm(`${partLabel(p)} 只剩 ${p.stock}${p.unit}，確定還要多用 ${extra}${p.unit} 嗎？`);
     }
 
@@ -1777,6 +1777,7 @@
     }
     // ===== 庫存：開工單時選用了哪些零件，存檔後自動扣庫存 =====
     let stockParts = [];       // 零件清單（含現在數量）
+    let ignoreStock = false;   // 庫存「數量先不管」：只記品名和售價，不看剩幾個（在庫存頁切換）
     let usedParts = [];        // 這張工單用了哪些：{ part, qty, item, auto } 或臨時的 { temp, kind, name, qty, price }
     let skipItems = new Set(); // 這張工單哪些項目「不扣庫存」（客人自備、代工…）
     let seenItems = new Set(); // 已經處理過的項目（避免重複自動帶入）
@@ -1845,7 +1846,7 @@
           groups[p.category].label = p.category;
           sel.appendChild(groups[p.category]);
         }
-        const o = el("option", "", `${partLabel(p)}（剩 ${p.stock}${p.unit}）`);
+        const o = el("option", "", ignoreStock ? partLabel(p) + (p.price ? `　$${p.price.toLocaleString()}` : "") : `${partLabel(p)}（剩 ${p.stock}${p.unit}）`);
         o.value = p.id;
         groups[p.category].appendChild(o);
       });
@@ -1863,13 +1864,16 @@
         return;
       }
       stockParts = data;
+      // 「數量先不管」開關（還沒執行 sql/12 就當作關著）
+      const setting = await db.from("inventory_settings").select("ignore_stock").eq("id", 1).maybeSingle();
+      ignoreStock = !setting.error && !!(setting.data && setting.data.ignore_stock);
       // 庫存還沒有零件時也要顯示：臨時零件、代工、客人自備不需要庫存
       document.getElementById("useParts").hidden = false;
 
       fillPartSelect(document.getElementById("usePart"));
 
       // 工作看板上的「要叫貨」提醒
-      const low = data.filter(p => p.active && p.safety_stock > 0 && p.stock <= p.safety_stock).length;
+      const low = ignoreStock ? 0 : data.filter(p => p.active && p.safety_stock > 0 && p.stock <= p.safety_stock).length;
       const box = document.getElementById("lowStock");
       box.hidden = low === 0;
       box.textContent = `${low} 項零件要叫貨 ›`;
@@ -1912,7 +1916,7 @@
     // 數量不夠要先問
     function stockOk(p, addQty) {
       const already = usedParts.filter(u => !u.temp && u.part.id === p.id).reduce((s, u) => s + u.qty, 0);
-      if (already + addQty <= p.stock) return true;
+      if (ignoreStock || already + addQty <= p.stock) return true;
       return confirm(`${partLabel(p)} 只剩 ${p.stock}${p.unit}，確定要用 ${already + addQty}${p.unit} 嗎？\n（可能是還沒把進貨登記進去）`);
     }
 
@@ -1949,10 +1953,10 @@
         seenItems.add(item);
         if (itemCovered(item)) return;
         const list = partsForItem(item);
-        let pick = list.find(p => p.id === lastUsed.get(item) && p.stock > 0);
+        let pick = list.find(p => p.id === lastUsed.get(item) && (ignoreStock || p.stock > 0));
         if (!pick) {
           const fit = list.filter(fitsBike);
-          if (fit.length === 1 && fit[0].stock > 0) pick = fit[0];
+          if (fit.length === 1 && (ignoreStock || fit[0].stock > 0)) pick = fit[0];
         }
         if (pick) pushPart(pick, 1, item, true);
       });
@@ -1985,9 +1989,10 @@
           row.append(el("b", "", item), "　要扣哪一個？");
           const chips = el("div", "hint-chips");
           list.forEach(p => {
-            const c = el("button", "hint-chip" + (p.stock <= 0 ? " empty" : ""));
+            const c = el("button", "hint-chip" + (!ignoreStock && p.stock <= 0 ? " empty" : ""));
             c.type = "button";
-            c.textContent = (p.name === item ? (p.spec || p.name) : partLabel(p)) + `（剩 ${p.stock}）`;
+            c.textContent = (p.name === item ? (p.spec || p.name) : partLabel(p)) +
+              (ignoreStock ? (p.price ? `　$${p.price.toLocaleString()}` : "") : `（剩 ${p.stock}）`);
             if (p.id === lastUsed.get(item)) c.appendChild(el("span", "tag", "上次用的"));
             else if (fitsBike(p)) c.appendChild(el("span", "tag", "符合車型"));
             c.onclick = () => pickPart(p, item);
@@ -2078,7 +2083,7 @@
       if (price < 0) return alert("單價不能是負的");
       if (!priceText && kind !== "客人自備" && !confirm(`「${name}」沒有填單價，金額不會加上去，確定嗎？`)) return;
       // 庫存裡其實有這個零件，提醒一下（例如打了「機油」）
-      const inStock = stockParts.filter(p => p.active && p.stock > 0 && (name.includes(p.name) || p.name.includes(name)));
+      const inStock = stockParts.filter(p => p.active && (ignoreStock || p.stock > 0) && (name.includes(p.name) || p.name.includes(name)));
       if (kind === "臨時零件" && inStock.length &&
           !confirm(`庫存裡有「${inStock.slice(0, 3).map(partLabel).join("、")}」。\n用庫存的要從上面選才會扣庫存。\n\n確定這個是臨時叫的、不扣庫存嗎？`)) return;
 
