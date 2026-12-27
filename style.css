@@ -1277,3 +1277,11 @@ a.btn-small { text-decoration: none; }
 body.ignore-stock .stock-only,
 body.ignore-stock .inv-list .stock,
 body.ignore-stock .adj-btn { display: none !important; }
+
+/* ===== 手機：庫存頁的分頁和視窗文字不要超出畫面 ===== */
+@media (max-width: 600px) {
+  /* 庫存有 6 個分頁，手機一排放不下，改成一排 3 個、共兩排 */
+  .inv-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* 視窗裡的勾選說明比較長，讓它換行 */
+  .modal-box label.check { white-space: normal; }
+}
