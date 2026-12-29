@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
+  <script src="js/winter.js" defer></script>
   <script src="js/ui.js" defer></script>
   <script src="js/assistant.js" defer></script>
 </head>
@@ -158,9 +159,9 @@
     let period = "30d";
 
     const C = {                   // 圖表顏色
-      bar: "#1d4ed8", barSoft: "#93c5fd", line: "#0d9488",
-      todo: "#dc2626", doing: "#d97706", done: "#16a34a",
-      gray: "#94a3b8", grid: "#e2e8f0", axis: "#334155"
+      bar: "#60a5fa", barSoft: "#3b6fa8", line: "#2dd4bf",
+      todo: "#f87171", doing: "#fbbf24", done: "#4ade80",
+      gray: "#8aa4b8", grid: "#29435c", axis: "#abc4d7"
     };
     const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
 
@@ -622,7 +623,7 @@
       if (pts.length > 1) svg.append(s("path", { d: "M" + pts.map(p => p.join(",")).join("L"), fill: "none", stroke: C.line, "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round", pathLength: 1, class: "draw" }));
       pts.forEach((p, i) => {
         if (n <= 40) {
-          const c = s("circle", { cx: p[0], cy: p[1], r: 3.5, fill: "#fff", stroke: C.line, "stroke-width": 2, class: "pop" });
+          const c = s("circle", { cx: p[0], cy: p[1], r: 3.5, fill: "#12263d", stroke: C.line, "stroke-width": 2, class: "pop" });
           c.style.setProperty("--d", (300 + i * 18) + "ms");
           svg.append(c);
         }
